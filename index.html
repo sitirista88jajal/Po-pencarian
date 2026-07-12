@@ -12,7 +12,6 @@ body{max-width:100%; padding:15px 8px; background:#f5f7fa;}
 h1{text-align:center; color:#2c3e50; margin-bottom:12px; font-size:28px;}
 .info{background:#fff3cd; padding:15px; border-radius:8px; margin-bottom:18px; font-size:17px; line-height:1.7;}
 
-/* === STYLE KOTAK PENCARIAN BARU === */
 .kotak-pencarian{
   background:white;
   padding:15px;
@@ -48,7 +47,6 @@ table{min-width: 2350px; table-layout: fixed; border-collapse:collapse; margin-b
 th,td{border:1px solid #ddd; padding:12px 6px; text-align:center; font-size:17px; white-space:nowrap; vertical-align:middle;}
 th{background:#2c3e50; color:white; font-weight:bold; font-size:18px;}
 
-/* Tabel khusus rangkuman agar pas di layar HP tanpa scroll lebar */
 .tabel-ringkas {min-width: 100%; table-layout: fixed;}
 .tabel-ringkas th {background: #34495e;}
 .tabel-ringkas td {font-weight: bold;}
@@ -91,10 +89,9 @@ input:focus, select:focus{outline:none; border-color:#3498db; box-shadow:0 0 0 3
 ✅ <b>WAJIB:</b> Klik tombol <b>💾 Simpan Cadangan</b> sesudah selesai mencatat!
 </div>
 
-<!-- === BAGIAN PENCARIAN BARU === -->
 <div class="kotak-pencarian">
-  <label class="label-cari">🔍 Cari Pesanan (Nama / Reseller / Ukuran / Status / dll):</label>
-  <input type="text" id="kolomCari" placeholder="Ketik kata kunci disini..." oninput="prosesPencarian()">
+  <label class="label-cari">🔍 Cari Pesanan (Nama / Reseller / Ukuran / Status Bayar: Lunas/Dp/Belum):</label>
+  <input type="text" id="kolomCari" placeholder="Contoh: ketik 'lunas', 'dp', 'belum' atau nama..." oninput="prosesPencarian()">
 </div>
 
 <div class="card">
@@ -245,7 +242,7 @@ function tampilkanTabel(){
       teksBayar = "🔴 Belum Bayar";
       warnaBayar = "#dc3545";
     } else if(sisa > 0) {
-      teksBayar = "🟡 Menyicil";
+      teksBayar = "🟡 Menyicil / DP";
       warnaBayar = "#ffc107";
     } else {
       teksBayar = "🟢 Lunas";
@@ -280,7 +277,7 @@ function tampilkanTabel(){
       <td>Rp ${totalJual.toLocaleString('id-ID')}</td>
       <td><input type="number" min="0" value="${baris.bayar||0}" onchange="ubahData(${nomor},'bayar',Number(this.value))"></td>
       <td>Rp ${sisa.toLocaleString('id-ID')}</td>
-      <td style="color:${warnaBayar}; font-weight:bold; font-size:17px;">${teksBayar}</td>
+      <td style="color:${warnaBayar}; font-weight:bold; font-size:17px;" data-status-bayar="${teksBayar}">${teksBayar}</td>
       <td><input type="date" value="${baris.tanggal||''}" onchange="ubahData(${nomor},'tanggal',this.value)"></td>
       <td><input type="text" value="${baris.keterangan||''}" onchange="ubahData(${nomor},'keterangan',this.value)"></td>
       <td>Rp ${totalModal.toLocaleString('id-ID')}</td>
@@ -307,16 +304,23 @@ function hapusBaris(index){
   }
 }
 
-// === FUNGSI PENCARIAN BARU ===
+// === FUNGSI PENCARIAN SUDAH DIPERBAIKI ===
 function prosesPencarian(){
   const kataKunci = document.getElementById("kolomCari").value.toLowerCase().trim();
   const semuaBaris = document.querySelectorAll("#isiTabel tr");
 
   semuaBaris.forEach(baris => {
     const nomor = baris.getAttribute("data-index");
-    const isiBaris = Object.values(data[nomor]||{}).join(" ").toLowerCase();
+    const dataBaris = data[nomor] || {};
     
-    if(kataKunci === "" || isiBaris.includes(kataKunci)){
+    // Ambil tulisan status bayar yang terlihat di layar
+    const elemenStatus = baris.querySelector("[data-status-bayar]");
+    const teksStatusBayar = elemenStatus ? elemenStatus.getAttribute("data-status-bayar").toLowerCase() : "";
+    
+    // Gabung semua teks yang bisa dicari
+    const isiLengkap = Object.values(dataBaris).join(" ").toLowerCase() + " " + teksStatusBayar;
+    
+    if(kataKunci === "" || isiLengkap.includes(kataKunci)){
       baris.classList.remove("baris-sembunyi");
     } else {
       baris.classList.add("baris-sembunyi");
@@ -328,7 +332,6 @@ function hitungRingkasan(){
   let totPesanan=0, totS=0,totM=0,totL=0,totXL=0,totXXL=0;
   let totPendek=0,totPanjang=0,totReseller=0,totMasuk=0,totModal=0,totUntung=0;
   
-  // Objek penampung matriks kombinasi ukuran & model
   let matriksDetail = {
     "S": { Pendek: 0, Panjang: 0 },
     "M": { Pendek: 0, Panjang: 0 },
@@ -349,7 +352,6 @@ function hitungRingkasan(){
     if(b.ukuran==='S')totS+=jml; if(b.ukuran==='M')totM+=jml; if(b.ukuran==='L')totL+=jml; if(b.ukuran==='XL')totXL+=jml; if(b.ukuran==='XXL')totXXL+=jml;
     if((b.model||"Pendek")==="Pendek")totPendek+=jml; else totPanjang+=jml;
     
-    // Hitung kombinasi ukuran + model secara spesifik
     const uk = b.ukuran || "S";
     const mod = b.model || "Pendek";
     if(matriksDetail[uk]) {
@@ -369,7 +371,6 @@ function hitungRingkasan(){
   document.getElementById("totModal").textContent = totModal.toLocaleString('id-ID');
   document.getElementById("totUntung").textContent = totUntung.toLocaleString('id-ID');
 
-  // Cetak baris tabel kombinasi ukuran & model secara otomatis
   const isiDetail = document.getElementById("detailUkuranModel");
   isiDetail.innerHTML = "";
   for (let uk in matriksDetail) {
